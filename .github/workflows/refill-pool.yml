@@ -1,0 +1,81 @@
+# 每月检查模板池剩余量，不足时自动创建 Issue 提醒补充
+name: Check Weekly Pool
+
+on:
+  schedule:
+    # 每月 1 号早上 9 点（UTC）运行
+    - cron: '0 9 1 * *'
+  workflow_dispatch: # 支持手动触发
+
+jobs:
+  check-pool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check pool remaining
+        id: check
+        run: |
+          # 统计 WEEKLY_POOL 中的模板数量
+          count=$(grep -c "id:'w" web/weekly-pool.js || echo "0")
+          echo "remaining=$count" >> $GITHUB_OUTPUT
+          echo "Pool remaining: $count"
+
+      - name: Create issue if low
+        if: steps.check.outputs.remaining < 20
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const remaining = ${{ steps.check.outputs.remaining }};
+            const title = `🔔 模板池即将用尽（剩余 ${remaining} 条）`;
+            const body = [
+              '## 模板池状态',
+              '',
+              `当前 weekly-pool.js 中剩余 **${remaining}** 条模板。`,
+              '',
+              '当剩余少于 20 条时需要补充，否则几周后用户将无新模板可看。',
+              '',
+              '### 操作指南',
+              '',
+              '1. 打开 `web/weekly-pool.js`',
+              '2. 在 `WEEKLY_POOL` 数组末尾追加新模板（保持 batch 格式）',
+              '3. 每批 10 条，建议补充 30-60 条',
+              '4. 提交 PR 并合并',
+              '',
+              '### 模板格式',
+              '',
+              '```javascript',
+              "{",
+              "  id:'w7-1', cat:'分类名', title:'模板标题',",
+              "  tags:['关键词1','关键词2'],",
+              "  scenario:'使用场景描述',",
+              "  basic:'基础版 Prompt 内容',",
+              "  example:'效果示例',",
+              "  variable:'优化变量版'",
+              "}",
+              '```',
+              '',
+              '> 此 Issue 由 GitHub Actions 自动创建'
+            ].join('\n');
+
+            // 检查是否已有相同 Issue
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'pool-low'
+            });
+
+            if (issues.data.length === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: title,
+                body: body,
+                labels: ['pool-low', 'auto']
+              });
+            }
+
+      - name: Pool sufficient
+        if: steps.check.outputs.remaining >= 20
+        run: echo "Pool has sufficient templates (${{ steps.check.outputs.remaining }} remaining)"

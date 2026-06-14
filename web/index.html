@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Learning Prompt Library</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:#0d1117;color:#c9d1d9;line-height:1.6;min-height:100vh}
+a{color:#58a6ff;text-decoration:none}
+.header{background:#161b22;border-bottom:1px solid #30363d;padding:24px 16px;text-align:center}
+.header h1{font-size:1.8rem;color:#f0f6fc;margin-bottom:8px}
+.header p{color:#8b949e;font-size:0.95rem;max-width:600px;margin:0 auto}
+.search-wrap{max-width:680px;margin:20px auto 0;position:relative}
+.search-wrap input{width:100%;padding:12px 16px 12px 42px;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#c9d1d9;font-size:1rem;outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:#58a6ff}
+.search-wrap .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8b949e;font-size:1.1rem}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:20px 16px;max-width:900px;margin:0 auto}
+.tab-btn{padding:8px 18px;border-radius:20px;border:1px solid #30363d;background:#161b22;color:#8b949e;font-size:0.9rem;cursor:pointer;transition:all .2s}
+.tab-btn:hover{border-color:#58a6ff;color:#c9d1d9}
+.tab-btn.active{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.stats{text-align:center;padding:0 16px 12px;color:#8b949e;font-size:0.85rem}
+.container{max-width:960px;margin:0 auto;padding:0 16px 40px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;margin-bottom:16px;overflow:hidden;transition:border-color .2s}
+.card:hover{border-color:#484f58}
+.card-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;cursor:pointer;user-select:none}
+.card-head h3{font-size:1.05rem;color:#f0f6fc;flex:1}
+.card-head .badge{font-size:0.75rem;padding:3px 10px;border-radius:12px;background:#1f6feb22;color:#58a6ff;border:1px solid #1f6feb44;white-space:nowrap;margin-left:12px}
+.card-head .arrow{color:#8b949e;font-size:1.2rem;margin-left:12px;transition:transform .2s}
+.card.open .arrow{transform:rotate(90deg)}
+.card-body{display:none;padding:0 20px 20px}
+.card.open .card-body{display:block}
+.section{margin-bottom:16px}
+.section:last-child{margin-bottom:0}
+.section-label{display:inline-block;font-size:0.8rem;font-weight:600;color:#58a6ff;margin-bottom:6px;padding:2px 8px;background:#1f6feb15;border-radius:4px}
+.section p,.section pre{font-size:0.9rem;color:#c9d1d9}
+.section pre{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:14px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;font-family:"Fira Code","Cascadia Code",Consolas,monospace;font-size:0.85rem;line-height:1.7;position:relative}
+.prompt-text{position:relative}
+.copy-btn{position:absolute;top:8px;right:8px;padding:4px 12px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#c9d1d9;font-size:0.8rem;cursor:pointer;transition:all .15s;z-index:2}
+.copy-btn:hover{background:#30363d;border-color:#484f58}
+.copy-btn.copied{background:#238636;border-color:#238636;color:#fff}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 24px;border-radius:8px;font-size:0.9rem;opacity:0;pointer-events:none;transition:opacity .3s;z-index:999}
+.toast.show{opacity:1}
+.empty{text-align:center;padding:60px 20px;color:#8b949e}
+.empty .icon{font-size:3rem;margin-bottom:12px}
+mark{background:#f0883e44;color:#f0883e;border-radius:2px;padding:0 2px}
+.footer{text-align:center;padding:24px 16px;border-top:1px solid #30363d;color:#484f58;font-size:0.8rem}
+.add-btn{display:inline-block;margin-top:14px;padding:8px 22px;border-radius:8px;border:1px solid #238636;background:#238636;color:#fff;font-size:0.9rem;cursor:pointer;transition:all .2s}
+.add-btn:hover{background:#2ea043;border-color:#2ea043}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:100;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:12px;width:90%;max-width:640px;max-height:90vh;overflow-y:auto;padding:24px;position:relative}
+.modal h2{font-size:1.2rem;color:#f0f6fc;margin-bottom:16px}
+.modal label{display:block;font-size:0.85rem;color:#8b949e;margin-bottom:4px;margin-top:12px}
+.modal label:first-of-type{margin-top:0}
+.modal input,.modal textarea,.modal select{width:100%;padding:10px 12px;border-radius:6px;border:1px solid #30363d;background:#0d1117;color:#c9d1d9;font-size:0.9rem;outline:none;font-family:inherit}
+.modal input:focus,.modal textarea:focus{border-color:#58a6ff}
+.modal textarea{resize:vertical;min-height:80px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.modal-actions button{padding:8px 20px;border-radius:6px;border:1px solid #30363d;font-size:0.9rem;cursor:pointer;transition:all .15s}
+.btn-cancel{background:#21262d;color:#c9d1d9}
+.btn-cancel:hover{background:#30363d}
+.btn-save{background:#238636;border-color:#238636;color:#fff}
+.btn-save:hover{background:#2ea043}
+.btn-delete{background:#da3633;border-color:#da3633;color:#fff;margin-right:auto}
+.btn-delete:hover{background:#f85149}
+.custom-badge{font-size:0.7rem;padding:2px 8px;border-radius:10px;background:#23863622;color:#3fb950;border:1px solid #23863644;margin-left:6px}
+.edit-btn{position:absolute;top:8px;right:50px;padding:3px 10px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#8b949e;font-size:0.75rem;cursor:pointer;z-index:2}
+.edit-btn:hover{background:#30363d;color:#c9d1d9}
+@media(max-width:600px){
+  .header h1{font-size:1.3rem}
+  .tabs{gap:6px}
+  .tab-btn{padding:6px 14px;font-size:0.82rem}
+  .card-head{padding:14px 16px}
+  .card-head h3{font-size:0.95rem}
+  .card-body{padding:0 16px 16px}
+  .section pre{font-size:0.8rem;padding:10px}
+}
+</style>
+<script src="weekly-pool.js"></script>
+</head>
+<body>
+
+<div class="header">
+  <h1>AI Learning Prompt Library</h1>
+  <p>面向学生 &amp; 编程学习者的高频 AI 提示词模板库 &mdash; 每周更新网上好用的 Prompt</p>
+  <div class="search-wrap">
+    <span class="icon">&#128269;</span>
+    <input type="text" id="searchInput" placeholder="搜索关键词，如：报错、面试、正则 ... 支持多关键词空格分隔">
+  </div>
+  <button class="add-btn" onclick="openAddModal()">&#10010; 添加我的模板</button>
+</div>
+
+<!-- 自定义模板弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">添加自定义模板</h2>
+    <input type="hidden" id="editId" value="">
+    <label>分类</label>
+    <select id="mCat">
+      <option value="代码排错">代码排错</option>
+      <option value="源码解读">源码解读</option>
+      <option value="知识点讲解">知识点讲解</option>
+      <option value="项目构思">项目构思</option>
+      <option value="论文翻译解读">论文翻译解读</option>
+      <option value="我的收藏">我的收藏</option>
+    </select>
+    <label>模板标题</label>
+    <input type="text" id="mTitle" placeholder="如：Docker 容器调试">
+    <label>使用场景</label>
+    <input type="text" id="mScenario" placeholder="一句话说明什么时候用这个模板">
+    <label>关键词标签（逗号分隔）</label>
+    <input type="text" id="mTags" placeholder="如：docker,容器,调试,debug">
+    <label>基础版 Prompt</label>
+    <textarea id="mBasic" placeholder="可直接复制使用的完整提示词"></textarea>
+    <label>效果示例（可选）</label>
+    <textarea id="mExample" placeholder="AI 返回的参考样例"></textarea>
+    <label>优化变量版（可选）</label>
+    <textarea id="mVariable" placeholder="带 {变量} 的可定制版本"></textarea>
+    <div class="modal-actions">
+      <button class="btn-delete" id="btnDelete" onclick="deleteCustom()" style="display:none">&#128465; 删除</button>
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-save" onclick="saveCustom()">&#10003; 保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="weeklyBanner" style="display:none;max-width:680px;margin:0 auto 0;padding:0 16px">
+  <div style="background:#23863622;border:1px solid #23863644;border-radius:8px;padding:10px 16px;text-align:center;font-size:0.88rem;color:#3fb950;position:relative">
+    <span id="weeklyBannerText"></span>
+    <button onclick="this.parentElement.parentElement.style.display='none'" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#3fb950;cursor:pointer;font-size:1.1rem">&times;</button>
+  </div>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="stats" id="stats"></div>
+<div class="container" id="cardList"></div>
+<div class="toast" id="toast">&#10003; 已复制到剪贴板</div>
+
+<div class="footer">
+  AI Learning Prompt Library &mdash; MIT License
+</div>
+
+<script>
+// ===== Prompt Data (all strings use single quotes to avoid Chinese quote conflicts) =====
+var PROMPT_DATA = [
+  {
+    id:'1-1',cat:'代码排错',title:'报错信息快速定位',
+    tags:['报错','error','bug','异常','crash','调试','debug','报错信息','错误','exception','traceback','报错看不懂'],
+    scenario:'运行代码时出现报错，贴上去让 AI 帮你分析原因和解决方案。',
+    basic:'请帮我分析以下报错信息，说明：1）错误原因  2）出错位置  3）修复方法\n\n报错信息：\n【在这里粘贴你的报错】',
+    example:'你贴的报错：IndexError: list index out of range\n\nAI 回答：\n1. 原因：你访问了一个列表中不存在的索引位置\n2. 位置：通常出现在 list[i] 或循环遍历时\n3. 修复：访问前先 print(len(list)) 确认长度，或用 if i < len(list) 做判断',
+    variable:'我正在用 {编程语言} 开发 {项目类型}，运行时出现以下报错：\n\n报错信息：【粘贴报错】\n相关代码片段：【粘贴代码】\n运行环境：{操作系统 / Python版本 / 框架版本}\n\n请分析：1）根本原因  2）具体出错行  3）给出可直接运行的修复代码'
+  },
+  {
+    id:'1-2',cat:'代码排错',title:'代码逻辑 Bug 排查',
+    tags:['bug','逻辑','排查','结果不对','逻辑错误','运行结果','预期','实际','调试','debug','逻辑bug'],
+    scenario:'代码能运行但结果不对，不知道哪里逻辑出了问题。',
+    basic:'以下代码运行没有报错，但结果不符合预期。请帮我找出逻辑 Bug 并修复。\n\n【粘贴你的代码】\n\n预期结果：【描述你期望的结果】\n实际结果：【描述实际输出的结果】',
+    example:'你贴的代码：\nnums = [1, 2, 3, 4, 5]\nresult = [n*2 for n in nums if n > 3]\n预期：[2, 4, 6, 8, 10]  实际：[8, 10]\n\nAI 分析：if n > 3 写在了 n*2 后面，先筛选再翻倍。改为 [n*2 for n in nums] 即可。',
+    variable:'语言：{编程语言}\n功能描述：{一句话说明这段代码想实现什么}\n\n代码：\n【粘贴代码】\n\n预期结果：{...}\n实际结果：{...}\n已尝试过的排查：{描述你试过的方法}\n\n请逐步分析逻辑，指出 Bug 所在行，给出修复后的完整代码。'
+  },
+  {
+    id:'1-3',cat:'代码排错',title:'环境配置与依赖冲突',
+    tags:['环境','配置','依赖','安装','pip','npm','版本冲突','报错','环境变量','venv','conda','依赖冲突','安装失败'],
+    scenario:'安装库报错、版本冲突、环境变量问题等配置类问题。',
+    basic:'我在配置开发环境时遇到以下问题，请帮我解决：\n\n问题描述：【描述你遇到的问题】\n操作系统：【Windows / macOS / Linux】\n相关版本：【Python/Node/Java 等版本号】\n\n报错信息（如有）：\n【粘贴报错】',
+    example:'问题：pip install pandas 报错 Microsoft Visual C++ 14.0 or greater is required\n\nAI 回答：Windows 上缺少 C++ 编译工具。两种解法：\n1. 安装 Visual Studio Build Tools\n2. 更简单：pip install pandas --only-binary :all:',
+    variable:'操作系统：{Windows/macOS/Linux}\n开发语言及版本：{Python 3.11 / Node 18 ...}\n使用的包管理器：{pip / conda / npm ...}\n虚拟环境：{是否使用 venv / conda env}\n\n问题描述：{...}\n完整报错：\n【粘贴】\n\n已尝试：{你试过哪些方法}\n\n请给出分步解决方案，优先推荐最简单的办法。'
+  },
+  {
+    id:'1-4',cat:'代码排错',title:'代码性能瓶颈分析',
+    tags:['性能','慢','优化','瓶颈','耗时','加速','时间复杂度','空间复杂度','效率','卡顿','运行慢','性能优化'],
+    scenario:'代码能跑但太慢，想知道哪里是瓶颈、怎么优化。',
+    basic:'以下代码运行太慢，请帮我：\n1）分析性能瓶颈在哪里\n2）给出优化后的代码\n3）说明优化原理\n\n【粘贴你的代码】\n数据规模：【大概处理多少数据】\n当前耗时：【跑了多久】',
+    example:'代码：双重循环对比两个列表 for a in list1: for b in list2: if a==b\n\nAI 分析：O(n*m) 太慢。改用 set：set2 = set(list2); result = [a for a in list1 if a in set2]，降到 O(n+m)。',
+    variable:'语言：{...}\n代码功能：{...}\n数据规模：{如 10万条记录 / 1GB文件 / ...}\n当前耗时：{如 30秒 / 5分钟 / ...}\n目标耗时：{如 1秒内 / ...}\n硬件环境：{CPU/内存/是否有GPU}\n\n代码：\n【粘贴】\n\n请定位瓶颈，给出优化方案，并解释时间复杂度的变化。'
+  },
+  {
+    id:'1-5',cat:'代码排错',title:'Git 版本冲突解决',
+    tags:['git','冲突','merge','rebase','版本控制','冲突解决','分支','cherry-pick','代码冲突','合并冲突'],
+    scenario:'git merge 或 rebase 出了冲突，不知道怎么处理。',
+    basic:'我在使用 Git 时遇到了冲突，请帮我解决：\n\n冲突文件内容：\n【粘贴冲突标记 <<<<<<< HEAD ... ======= ... >>>>>>> 的内容】\n\n我的意图：【说明你原本想做什么改动】\n请帮我保留正确的合并结果。',
+    example:'冲突：两个分支都改了同一行的变量名\n\nAI：分析两边改动的意图，给出合并建议，保留两边的功能并消除冲突标记。',
+    variable:'Git 操作：{merge / rebase / cherry-pick}\n分支情况：{main 和 feature-xxx 分支}\n冲突文件数：{X 个文件}\n冲突内容：\n【粘贴】\n\n我的意图：{...}\n团队规范：{如有}\n\n请给出每个冲突的解决方案，并说明为什么这样合并。'
+  },
+  {
+    id:'1-6',cat:'代码排错',title:'单元测试编写与调试',
+    tags:['测试','单元测试','unittest','pytest','jest','test','测试用例','mock','断言','测试框架','写测试'],
+    scenario:'写了函数想加测试，或者测试老是过不了。',
+    basic:'请为以下函数编写单元测试，覆盖正常情况、边界情况和异常情况：\n\n【粘贴你的函数代码】\n\n使用的测试框架：{pytest / unittest / Jest ...}',
+    example:'函数：def divide(a, b): return a / b\n\nAI 测试用例：正常除法、除以零异常、负数、小数、大数',
+    variable:'语言：{...}\n测试框架：{...}\n函数代码：【粘贴】\n需要覆盖的场景：{正常/边界/异常/并发/大数据量}\n是否需要 mock：{是/否，mock 什么外部依赖}\n\n请输出完整可运行的测试代码，每个测试用例附带注释说明覆盖的场景。'
+  },
+  {
+    id:'2-1',cat:'源码解读',title:'逐行解析代码含义',
+    tags:['代码解读','逐行注释','代码含义','看不懂代码','源码','注释','代码解释','读代码','代码分析'],
+    scenario:'拿到一段别人写的代码或开源代码片段，看不懂但想搞明白每行在干嘛。',
+    basic:'请逐行注释以下代码，用通俗易懂的中文解释每行的作用，最后总结这段代码的整体功能。\n\n【粘贴代码】',
+    example:'你贴的代码：\ndata = [x.strip() for x in open(\'data.txt\') if x.strip()]\n\nAI 解读：\n- open(\'data.txt\') — 打开文件，返回逐行迭代器\n- x.strip() — 去掉每行首尾空白和换行符\n- if x.strip() — 过滤掉空行\n- 整体：读取文件所有非空行，存入列表',
+    variable:'我的编程水平：{初学者 / 有基础 / 中级}\n编程语言：{Python / Java / JavaScript ...}\n重点关注：{语法细节 / 设计模式 / 算法思路}\n\n代码：\n【粘贴代码】\n\n请逐行注释，并在最后用一段话总结整体逻辑。如果有值得学习的编程技巧，请额外指出。'
+  },
+  {
+    id:'2-2',cat:'源码解读',title:'理解函数/类的设计意图',
+    tags:['函数','类','设计意图','设计模式','装饰器','架构','代码设计','为什么这样写','函数分析','类分析'],
+    scenario:'看到一个函数或类，想知道它为什么这样设计、用了什么模式。',
+    basic:'请分析以下函数（或类）的设计意图：\n1）它实现了什么功能\n2）使用了什么设计模式或编程技巧\n3）有哪些值得学习的地方\n\n【粘贴函数/类代码】',
+    example:'你贴的代码：一个用装饰器实现的重试函数\n\nAI 解读：\n1. 功能：自动重试失败的网络请求，最多重试 3 次\n2. 模式：装饰器模式 + 递归调用\n3. 亮点：用 @retry(max_attempts=3) 语法糖，使重试逻辑与业务逻辑解耦',
+    variable:'编程语言：{...}\n项目背景：{这是什么项目的代码 / 来自哪个开源库}\n我的疑问：{具体哪里看不懂}\n\n代码：\n【粘贴代码】\n\n请分析：1）功能说明  2）设计模式  3）优缺点  4）如果是我来写，可以怎么简化'
+  },
+  {
+    id:'2-3',cat:'源码解读',title:'梳理项目整体代码结构',
+    tags:['项目结构','目录','架构','代码结构','开源项目','项目分析','文件结构','代码流程','新项目','接手项目'],
+    scenario:'接手一个新项目或学习开源项目，想快速了解整体架构。',
+    basic:'以下是一个项目的目录结构（或关键文件列表），请帮我梳理：\n1）整体架构是什么\n2）每个文件/文件夹的作用\n3）代码的执行流程\n\n【粘贴目录结构或关键代码文件】',
+    example:'你贴的：一个 Flask 项目的目录\n\nAI 梳理：\n- app.py — 主入口，创建 Flask 实例、注册路由\n- models/ — 数据库模型定义\n- templates/ — HTML 模板\n- static/ — CSS/JS/图片\n- 执行流程：启动 app.py -> 加载配置 -> 注册蓝图 -> 监听端口',
+    variable:'项目类型：{Web应用 / CLI工具 / 数据分析 / 机器学习 ...}\n技术栈：{Flask + SQLAlchemy / React + Node ...}\n我的目标：{想参与贡献 / 学习架构 / 定位一个 Bug}\n\n项目结构：\n【粘贴目录树】\n\n请输出：1）架构图（文字描述）  2）核心模块说明  3）建议的阅读顺序'
+  },
+  {
+    id:'2-4',cat:'源码解读',title:'第三方库源码核心逻辑解读',
+    tags:['第三方库','源码','原理','库','框架','源码分析','内部实现','核心逻辑','flask','django','react','spring','底层原理'],
+    scenario:'想了解某个第三方库的核心实现原理，但源码太庞大看不懂。',
+    basic:'我想了解 {库名称} 的核心实现原理，请帮我：\n1）用通俗语言解释它的核心架构\n2）关键类/函数的作用和调用关系\n3）最值得学习的设计思想\n\n我想重点了解的部分：【如：请求处理流程 / 中间件机制 / ORM映射原理】',
+    example:'想了解 Flask 的路由机制\n\nAI：Flask 用 Werkzeug 的 URL 路由，核心是 @app.route() 装饰器注册路由到 URL Map，请求进来时匹配视图函数。',
+    variable:'库名称：{...}\n版本：{...}\n我想了解的模块：{具体模块或功能}\n我的背景：{了解哪些前置知识}\n阅读目的：{面试准备 / 项目需要 / 学习设计思想}\n\n请用源码片段 + 通俗解释的方式，帮我理解核心流程。'
+  },
+  {
+    id:'2-5',cat:'源码解读',title:'设计模式识别与解析',
+    tags:['设计模式','工厂','单例','观察者','策略','装饰器','代理','模式','设计','代码模式','gof','23种设计模式'],
+    scenario:'看到一段代码感觉用了某种设计模式，但不确定是哪个。',
+    basic:'请分析以下代码使用了什么设计模式（如果有的话），并解释：\n1）这是什么模式\n2）为什么在这里用这个模式\n3）这个模式的优缺点\n\n【粘贴代码】',
+    example:'代码：一个工厂函数根据参数返回不同的对象\n\nAI：这是工厂模式。优点：解耦创建和使用。缺点：每加新类型要改工厂。',
+    variable:'编程语言：{...}\n项目场景：{...}\n代码：【粘贴】\n我怀疑用了某个模式：{如不确定就写 不确定}\n\n请识别模式，并画出类图（文字描述）和调用流程。'
+  },
+  {
+    id:'2-6',cat:'源码解读',title:'读懂正则表达式',
+    tags:['正则','正则表达式','regex','regular expression','匹配','模式匹配','re','正则看不懂','正则解释'],
+    scenario:'看到一串正则表达式完全看不懂，需要逐段解释。',
+    basic:'请逐段解释以下正则表达式的含义，并给出它能匹配的示例字符串：\n\n正则表达式：【粘贴正则】\n\n要求：1）逐段拆解  2）匹配示例  3）不匹配示例  4）可能的改进建议',
+    example:'正则：^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$\n\nAI：^ 开头 -> [a-zA-Z0-9._%+-]+ 用户名部分 -> @ 符号 -> 域名 -> . 点 -> 顶级域名（至少2字母）',
+    variable:'正则表达式：【粘贴】\n编程语言：{Python / JavaScript / Java ...}\n用途：{这个正则用来做什么}\n遇到的问题：{匹配不到 / 匹配太多 / 性能差}\n\n请解释，并给出改进版本和测试用例。'
+  },
+  {
+    id:'3-1',cat:'知识点讲解',title:'概念通俗解释',
+    tags:['概念','解释','通俗','入门','基础','抽象','原理','什么是','大白话','类比','概念不懂'],
+    scenario:'遇到一个抽象的编程概念，看文档看不懂，想要大白话解释。',
+    basic:'请用通俗易懂的语言（配合生活类比）解释以下概念，让编程初学者也能理解：\n\n概念：【填入你想了解的概念】\n\n要求：1）一句话总结  2）生活类比  3）代码示例  4）常见误区',
+    example:'概念：Python 装饰器\n\nAI 解释：\n1. 一句话：装饰器就是一个包装纸，不改变原函数，但给它加新功能\n2. 类比：就像手机壳，手机功能不变，但多了保护、好看等附加功能\n3. 代码：@timer 放在函数上面，就能自动计时\n4. 误区：装饰器不是修改原函数，而是返回一个新函数',
+    variable:'概念：{...}\n我的水平：{零基础 / 学了X个月 / 有其他语言基础}\n编程语言：{Python / Java / JavaScript ...}\n关联知识：{我已经了解 XXX，但不懂 YYY}\n\n请用我听得懂的方式解释，并给出一个最小可运行的代码示例。'
+  },
+  {
+    id:'3-2',cat:'知识点讲解',title:'对比辨析易混淆概念',
+    tags:['对比','区别','辨析','易混淆','vs','和','异同','比较','分不清','区别是什么'],
+    scenario:'两个概念看起来很像，分不清区别和各自适用场景。',
+    basic:'请对比分析以下两个概念的异同，用表格呈现：\n\n概念A：【填入】\n概念B：【填入】\n\n要求：列出相同点、不同点、各自适用场景、代码示例对比',
+    example:'对比：== vs is（Python）\n\n| 维度 | == | is |\n|------|------|------|\n| 比较内容 | 值是否相等 | 是否同一对象 |\n| 示例 | [1,2]==[1,2] -> True | [1,2] is [1,2] -> False |\n| 适用 | 判断内容相等 | 判断是否同一个实例 |',
+    variable:'概念A：{...}\n概念B：{...}\n编程语言/框架：{...}\n我搞混的原因：{描述你的困惑}\n\n请从定义、原理、代码示例、常见面试问法四个角度对比，最后给出一个记忆口诀。'
+  },
+  {
+    id:'3-3',cat:'知识点讲解',title:'系统学习路径规划',
+    tags:['学习路线','学习路径','怎么学','从哪开始','学习计划','入门','学习顺序','学什么','学习规划','路线图'],
+    scenario:'想学一门技术但不知道从哪开始、按什么顺序学。',
+    basic:'我想学习【填入技术/知识领域】，目前我的基础是【描述当前水平】。\n\n请给我一份学习路线图，包括：\n1）推荐的学习顺序（分阶段）\n2）每个阶段的学习目标和推荐资源\n3）每个阶段的练手小项目\n4）预计所需时间',
+    example:'想学：Python Web 开发  基础：会 Python 基础语法\n\nAI 路线：\n- 阶段1（2周）：HTML/CSS/JS 基础 -> 做一个静态个人主页\n- 阶段2（3周）：Flask 框架 -> 做一个 Todo List 应用\n- 阶段3（4周）：数据库 + 部署 -> 做一个博客系统并上线',
+    variable:'学习目标：{具体想做什么，如 能独立开发网站 / 通过XX面试}\n当前水平：{零基础 / 了解XXX / 有YYY经验}\n可用时间：{每天X小时 / 共X个月}\n偏好方式：{看视频 / 看文档 / 做项目驱动}\n\n请给出分阶段路线图，每阶段有明确的完成标志，并推荐免费资源。'
+  },
+  {
+    id:'3-4',cat:'知识点讲解',title:'算法思想通俗讲解',
+    tags:['算法','数据结构','排序','查找','二分','动态规划','递归','贪心','链表','树','图','算法讲解','刷题','leetcode'],
+    scenario:'学算法看不懂书上的描述，想要更直觉的解释。',
+    basic:'请用通俗语言解释以下算法，让我能直觉理解：\n\n算法名称：【填入】\n\n要求：\n1）一句话说清这个算法在干什么\n2）用生活类比解释核心思想\n3）手动模拟一个小例子的执行过程\n4）给出 Python 实现代码（带注释）\n5）时间复杂度和适用场景',
+    example:'二分查找\n\nAI：1）在有序数组里找目标  2）像猜数字游戏，每次排除一半  3）手动模拟 [1,3,5,7,9] 找 7 的过程  4）代码 + 复杂度 O(log n)',
+    variable:'算法：{...}\n我的基础：{刚学数据结构 / 刷了X道题 / 准备面试}\n编程语言：{...}\n具体哪里不懂：{如：递归怎么展开 / 为什么要排序}\n\n请结合图示（文字描述）和代码，一步步推导。'
+  },
+  {
+    id:'3-5',cat:'知识点讲解',title:'面试知识点速查',
+    tags:['面试','知识点','复习','速查','高频','面试题','八股文','总结','背诵','面试准备','求职'],
+    scenario:'面试前想快速复习某个知识点，需要简洁全面的总结。',
+    basic:'请帮我整理以下知识点的面试速查内容：\n\n知识点：【填入】\n\n要求：\n1）一句话定义\n2）核心要点（3-5个）\n3）常见面试问法及参考答案\n4）容易踩坑的点\n5）实际应用场景',
+    example:'知识点：HTTP 状态码\n\nAI：2xx 成功 / 3xx 重定向 / 4xx 客户端错 / 5xx 服务端错。常见问法：301 vs 302 区别？304 缓存机制？',
+    variable:'知识点：{...}\n面试类型：{校招/社招/实习}\n目标公司类型：{大厂/外企/创业公司}\n我已了解的程度：{完全不懂 / 知道概念 / 用过但不深}\n\n请重点整理高频考点，附带真实面试题和参考答案。'
+  },
+  {
+    id:'3-6',cat:'知识点讲解',title:'英文技术文档精读',
+    tags:['英文','文档','翻译','技术文档','官方文档','英文文档','文档看不懂','精读','解读文档','stackoverflow'],
+    scenario:'看英文官方文档吃力，需要翻译+解读。',
+    basic:'请帮我精读以下英文技术文档段落：\n1）翻译成通顺的中文\n2）标注关键技术术语（中英对照）\n3）提取核心要点（编号列出）\n4）给出一个使用示例\n\n文档原文：\n【粘贴英文段落】',
+    example:'React 官方文档关于 useEffect 的说明\n\nAI：翻译 + 标注 Hook/dependency/cleanup 等术语 + 提取要点 + 给出示例代码',
+    variable:'技术领域：{前端/后端/数据库/...}\n文档来源：{官方文档 / Stack Overflow / 博客}\n我的英语水平：{四级/六级/无障碍}\n阅读目的：{快速查用法 / 深入理解 / 写技术博客}\n\n文档原文：【粘贴】\n\n请翻译并重点标注：参数说明、返回值、注意事项、常见坑。'
+  },
+  {
+    id:'4-1',cat:'项目构思',title:'快速获取练手项目创意',
+    tags:['项目','练手','创意','做什么','小项目','练手项目','项目推荐','入门项目','side project','不知道做什么'],
+    scenario:'学完基础想做项目练手，但不知道做什么好。',
+    basic:'我是【编程语言】初学者，刚学完基础语法，想找一些练手小项目。\n\n请推荐5个适合我水平的项目，每个项目说明：\n1）项目名称和一句话描述\n2）需要用到的核心知识点\n3）预计完成时间\n4）实现思路简述',
+    example:'语言：Python\n\n1. 密码生成器 - 随机生成指定长度密码 | random、字符串 | 1小时\n2. 单词计数器 - 统计各单词出现次数 | 字典、循环 | 2小时\n3. 简易计算器 - 命令行计算器 | 函数、异常处理 | 2小时\n4. 天气查询工具 - 调用 API 查天气 | requests、JSON | 3小时\n5. 记账本 - 记录收支并生成报表 | 文件读写 | 4小时',
+    variable:'编程语言：{...}\n学习阶段：{刚入门 / 学了X个月 / 想做作品集}\n感兴趣的方向：{Web / 数据分析 / 自动化 / 游戏 ...}\n可用时间：{X天 / X周}\n希望项目能写进简历：{是 / 否}\n\n请推荐5个项目，按难度递增排列，并标注哪些适合写进简历。'
+  },
+  {
+    id:'4-2',cat:'项目构思',title:'项目需求分析与技术选型',
+    tags:['技术选型','需求分析','功能拆分','技术栈','架构','选型','数据库','前端','后端','全栈','项目规划'],
+    scenario:'有了项目想法，但不知道该用什么技术栈、怎么拆分功能。',
+    basic:'我想做一个【项目描述】，请帮我：\n1）拆分核心功能模块\n2）推荐技术栈（前端/后端/数据库）\n3）给出数据库表设计（如需要）\n4）列出开发顺序（MVP优先）',
+    example:'项目：在线 Markdown 笔记应用\n\n功能拆分：编辑器模块 + 笔记管理 + 用户系统\n技术栈：Vue3 + markdown-it / FastAPI + SQLite / 部署 Vercel\n开发顺序：编辑器 -> 笔记存储 -> 用户系统 -> 部署上线',
+    variable:'项目名称：{...}\n一句话描述：{...}\n目标用户：{...}\n我熟悉的技术：{列出你会的技术}\n开发时间限制：{...}\n是否需要上线：{是/否}\n\n请输出：功能清单、技术选型对比（至少2种方案）、推荐方案及理由、MVP功能范围。'
+  },
+  {
+    id:'4-3',cat:'项目构思',title:'简历项目经历润色',
+    tags:['简历','润色','STAR','项目经历','求职','简历描述','写简历','项目经验','工作经历','简历优化'],
+    scenario:'做完了项目，想用更好的语言写进简历。',
+    basic:'我做了以下项目，请帮我用 STAR 法则润色成适合简历的描述，突出技术栈和个人贡献：\n\n项目名称：【名称】\n项目描述：【做了什么】\n用到的技术：【技术栈】\n我的主要工作：【你具体做了什么】',
+    example:'原始：做了一个博客网站，用了 Flask 和 MySQL\n\n润色后：\n- 基于 Flask + MySQL 独立开发个人博客系统，支持文章 CRUD、分类标签、全文搜索\n- 采用 Blueprint 模块化架构，实现前后端分离，代码量 2000+ 行\n- 使用 SQLAlchemy ORM 管理数据模型，通过索引优化将查询耗时降低 60%',
+    variable:'项目名称：{...}\n项目背景：{课设/自学/实习/比赛}\n技术栈：{...}\n项目规模：{代码行数/团队人数/开发周期}\n我负责的部分：{...}\n项目亮点/数据：{性能优化X% / 用户量X / 获奖等}\n遇到的难点：{...}\n\n请输出3个版本：简历项目经历版（200字内）、面试口述版（1分钟）、GitHub README版。'
+  },
+  {
+    id:'4-4',cat:'项目构思',title:'比赛/大作业选题分析',
+    tags:['比赛','大作业','选题','课程设计','课设','毕业设计','毕设','竞赛','可行性','选题分析','数学建模'],
+    scenario:'课程大作业或编程比赛需要选题，想让 AI 帮分析可行性和创新点。',
+    basic:'我想做以下题目，请帮我分析可行性并给出建议：\n\n题目/方向：【填入】\n比赛/课程：【填入】\n团队人数：【X人】\n可用时间：【X周】\n\n请分析：\n1）这个题目的难度评估\n2）需要的核心技术\n3）可能的创新点/亮点\n4）建议的功能范围（MVP）\n5）可能遇到的难点和应对方案',
+    example:'题目：基于 AI 的智能垃圾分类系统，3人团队，6周\n\nAI：难度中等。核心技术：图像分类模型 + Web 展示。创新点：实时识别 + 分类统计。难点：模型准确率。',
+    variable:'题目/方向：{...}\n比赛/课程：{...}\n团队人数及技能：{X人，分别会什么}\n可用时间：{...}\n评审重点：{技术创新 / 完成度 / 商业价值 / ...}\n是否有硬件要求：{如树莓派/传感器/...}\n\n请给出：选题分析报告、分工建议、时间排期表、技术风险清单。'
+  },
+  {
+    id:'4-5',cat:'项目构思',title:'开源项目贡献指南',
+    tags:['开源','贡献','PR','pull request','fork','github','开源贡献','提PR','参与开源','contribute','issue'],
+    scenario:'想给开源项目提 PR 但不知道流程和注意事项。',
+    basic:'我想给以下开源项目贡献代码，请帮我梳理流程和注意事项：\n\n项目名称：{...}\n项目地址：{GitHub链接}\n我想做的贡献：{修 Bug / 加功能 / 改文档 / ...}\n\n请给出：\n1）Fork -> Clone -> Branch -> PR 的完整步骤\n2）该项目的贡献规范（如果有）\n3）PR 描述怎么写\n4）常见被拒原因和避免方法',
+    example:'想给 Flask 修一个文档 typo\n\nAI：Fork -> 新分支 -> 改文档 -> 提 PR -> 写清楚改了什么、为什么改',
+    variable:'项目：{...}\n我想做的贡献：{...}\n我的经验水平：{第一次提PR / 提过几次 / 有经验}\n项目语言：{...}\n项目是否有 CONTRIBUTING.md：{有/没有/不确定}\n\n请给出详细步骤，包括 commit message 规范和 PR 模板。'
+  },
+  {
+    id:'4-6',cat:'项目构思',title:'技术博客选题与大纲',
+    tags:['博客','技术博客','写作','选题','大纲','文章','blog','写博客','掘金','知乎','csdn','博客园'],
+    scenario:'想写技术博客但不知道写什么、怎么组织内容。',
+    basic:'我想写一篇技术博客，请帮我：\n1）分析这个选题是否值得写\n2）给出文章大纲（带每节要点）\n3）建议的标题（3个备选）\n4）适合发布在哪些平台\n\n主题：【填入你想写的内容】\n目标读者：{初学者 / 有经验开发者 / 面试者}',
+    example:'主题：Python 装饰器从入门到实战\n\nAI：值得写，受众广。大纲：什么是装饰器 -> 基础用法 -> 带参数 -> 常见场景 -> 实战案例',
+    variable:'主题：{...}\n目标读者：{...}\n文章定位：{教程 / 源码分析 / 经验总结 / 面经}\n预计字数：{2000 / 5000 / 10000}\n我的技术背景：{...}\n已有的素材/代码：{...}\n\n请输出：完整大纲、写作建议、SEO关键词建议。'
+  },
+  {
+    id:'5-1',cat:'论文翻译解读',title:'论文摘要精准翻译',
+    tags:['论文','翻译','摘要','abstract','英文论文','学术翻译','论文翻译','文献','paper','学术英语'],
+    scenario:'看英文论文，需要准确翻译摘要部分并保留专业术语。',
+    basic:'请将以下论文摘要翻译成中文，要求：\n1）学术用语准确，保留专业术语的英文原文（用括号标注）\n2）语句通顺，符合中文学术表达习惯\n3）翻译完后用一句话总结论文核心贡献\n\n摘要原文：\n【粘贴英文摘要】',
+    example:'原文：We propose a novel attention mechanism called Multi-Head Self-Attention...\n\n翻译：我们提出了一种新颖的注意力机制（Attention Mechanism），称为多头自注意力（Multi-Head Self-Attention）...\n\n一句话总结：提出了多头注意力机制，提升了 Transformer 模型的表达能力。',
+    variable:'论文领域：{自然语言处理 / 计算机视觉 / 机器学习 ...}\n我的英语水平：{四级 / 六级 / 雅思X分}\n我的专业水平：{初学者 / 了解基础概念 / 有论文阅读经验}\n翻译目的：{快速了解内容 / 深入研读 / 写文献综述引用}\n\n摘要原文：\n【粘贴】\n\n请翻译并标注所有专业术语，最后给出：1）一句话总结  2）3个关键词  3）这篇论文解决的核心问题'
+  },
+  {
+    id:'5-2',cat:'论文翻译解读',title:'论文核心方法段落解读',
+    tags:['论文方法','方法','论文解读','方法部分','method','论文看不懂','创新点','论文原理','研究方法'],
+    scenario:'论文方法部分读不懂，需要通俗解释并梳理逻辑。',
+    basic:'以下是一篇论文中方法部分的原文，请帮我：\n1）用通俗语言解释这段在讲什么\n2）梳理核心逻辑步骤（用编号列出）\n3）画出方法流程（文字描述即可）\n4）指出与已有方法的区别/创新点\n\n原文：\n【粘贴论文方法段落】',
+    example:'原文：某目标检测论文的方法段落\n\n解读：\n1. 先用 CNN 提取图像特征\n2. 对特征图划分网格，每个网格预测 N 个候选框\n3. 用 NMS 去掉重叠框，保留得分最高的\n4. 创新点：引入了特征金字塔（FPN），让小目标也能被检测到',
+    variable:'论文标题：{...}\n研究领域：{...}\n我的背景：{了解哪些前置知识，如CNN/RNN/Transformer}\n具体不懂的地方：{哪段/哪个公式/哪个概念}\n\n原文：\n【粘贴】\n\n请解释，必要时用类比或图示说明。如果涉及公式，请逐步拆解推导过程。'
+  },
+  {
+    id:'5-3',cat:'论文翻译解读',title:'论文对比与文献综述辅助',
+    tags:['文献综述','论文对比','对比分析','综述','literature review','研究趋势','论文比较','survey','研究方向'],
+    scenario:'需要对比多篇论文的异同，或写文献综述时梳理研究脉络。',
+    basic:'请对比以下几篇论文的异同，用表格呈现：\n\n论文1：{标题} — 核心方法：{简述}\n论文2：{标题} — 核心方法：{简述}\n论文3：{标题} — 核心方法：{简述}\n\n对比维度：研究问题、核心方法、数据集、实验结果、优缺点',
+    example:'| 维度 | BERT | GPT | T5 |\n|------|------|-----|----|\n| 方向 | 理解型 | 生成型 | 统一型 |\n| 架构 | Transformer编码器 | Transformer解码器 | 编码器-解码器 |\n| 预训练 | MLM + NSP | 自回归 | Span Corruption |\n| 擅长 | 分类、抽取 | 对话、续写 | 翻译、摘要',
+    variable:'研究方向：{...}\n对比论文列表：\n1. {标题} — 方法简述\n2. {标题} — 方法简述\n3. {标题} — 方法简述\n\n对比维度：{研究动机、方法、数据集、结果、局限性}\n输出目的：{文献综述段落 / 选题分析 / 找研究gap}\n\n请输出：1）对比表格  2）研究趋势总结  3）现有研究的不足（可作为研究方向）'
+  },
+  {
+    id:'5-4',cat:'论文翻译解读',title:'论文图表与实验结果解读',
+    tags:['图表','实验','数据','结果','表格','figure','table','实验结果','baseline','指标','图表看不懂','数据解读'],
+    scenario:'论文中的图表和实验数据看不懂，需要解释含义。',
+    basic:'请帮我解读以下论文中的图表/实验结果：\n\n图表描述：【描述图表内容，或粘贴表格数据】\n所在论文的上下文：【这段实验在验证什么】\n\n请解释：\n1）图表/数据说明了什么结论\n2）哪些指标最重要\n3）与 baseline 相比有什么提升\n4）有没有不足之处',
+    example:'表格：各模型在 SQuAD 数据集上的 F1 和 EM 分数\n\nAI：F1 衡量部分匹配，EM 衡量完全匹配。BERT 比 ELMo 提升了 7 个点，但长文本上仍有差距。',
+    variable:'论文领域：{...}\n图表类型：{折线图/柱状图/表格/混淆矩阵/...}\n图表数据：【粘贴或描述】\n实验背景：{...}\n\n我不理解的地方：{...}\n\n请解读并指出：关键发现、数据背后的含义、可能的局限性。'
+  },
+  {
+    id:'5-5',cat:'论文翻译解读',title:'论文创新点提炼与评价',
+    tags:['创新点','论文评价','论文质量','值不值得读','论文评分','贡献','论文分析','论文价值','研究贡献'],
+    scenario:'读完论文想快速提炼创新点，判断论文质量和研究价值。',
+    basic:'请帮我提炼以下论文的创新点并评价其价值：\n\n论文标题：{...}\n论文摘要/简介：【粘贴】\n\n请分析：\n1）核心创新点（1-3个）\n2）相比已有方法的改进之处\n3）实验是否充分验证了创新点\n4）可能的局限性和未来方向\n5）这篇论文值不值得精读（1-5分并说明理由）',
+    example:'Attention Is All You Need\n\nAI：1）提出 Transformer 架构，完全基于注意力机制  2）抛弃 RNN/CNN，训练更快  3）实验充分，后续影响力巨大  5/5 必读',
+    variable:'论文标题：{...}\n研究方向：{...}\n论文内容：【粘贴摘要+方法+结论】\n我的阅读目的：{找研究方向 / 写文献综述 / 学习方法 / 判断是否复现}\n\n请给出结构化的论文评价报告。'
+  },
+  {
+    id:'5-6',cat:'论文翻译解读',title:'研究方向选题与可行性分析',
+    tags:['研究方向','选题','开题','研究生','硕士','博士','可行性','研究选题','发论文','科研','研究gap'],
+    scenario:'准备开题或选研究方向，需要分析可行性和创新空间。',
+    basic:'我计划研究以下方向，请帮我分析可行性：\n\n研究方向：【填入】\n我的背景：{本科/硕士/博士，专业，已有技能}\n可用资源：{数据集 / GPU / 导师方向 / 时间}\n\n请分析：\n1）这个方向目前的研究热度和趋势\n2）主流方法和最新进展\n3）可能的创新切入点\n4）需要的前置知识和技能\n5）建议的研究路线',
+    example:'方向：用大模型做代码漏洞检测，研二，会 Python 和基本 NLP\n\nAI：热度高。主流：CodeBERT/GraphCodeBERT。切入点：结合程序分析图。需学 GNN。',
+    variable:'研究方向：{...}\n学历阶段：{...}\n已有基础：{论文/代码/数据}\n时间限制：{如：1年内要发论文}\n导师要求：{如有}\n目标会议/期刊：{如 AAAI / ACL / ...}\n\n请给出：选题分析报告、可行性评估、推荐的具体子方向、参考论文列表。'
+  }
+];
+
+var BASE_CATEGORIES = ['全部','代码排错','源码解读','知识点讲解','项目构思','论文翻译解读'];
+
+function getCategories(){
+  var customs = loadCustom();
+  var cats = customs.map(function(c){return c.cat}).filter(function(v,i,a){return a.indexOf(v)===i});
+  var all = BASE_CATEGORIES.slice();
+  cats.forEach(function(c){
+    if(all.indexOf(c)===-1) all.push(c);
+  });
+  return all;
+}
+var currentCat = '全部';
+var searchKeyword = '';
+
+function renderTabs(){
+  var html = '';
+  getCategories().forEach(function(c){
+    html += '<button class="tab-btn'+(c===currentCat?' active':'')+'" onclick="filterCat(\''+c+'\')">'+c+'</button>';
+  });
+  document.getElementById('tabs').innerHTML = html;
+}
+
+function filterCat(cat){
+  currentCat = cat;
+  renderTabs();
+  renderCards();
+}
+
+document.getElementById('searchInput').addEventListener('input', function(e){
+  searchKeyword = e.target.value.trim().toLowerCase();
+  renderCards();
+});
+
+// 搜索建议词库
+var SEARCH_SUGGESTIONS = {
+  'bug':['报错','逻辑排查','调试','debug'],
+  'debug':['报错','调试','bug','排查'],
+  'test':['测试','单元测试','pytest'],
+  'git':['git冲突','版本控制','merge'],
+  '正则':['正则表达式','regex'],
+  'regex':['正则','正则表达式'],
+  '面试':['面试速查','知识点','八股文'],
+  '简历':['简历润色','项目经历','求职'],
+  '算法':['算法讲解','数据结构','刷题'],
+  '论文':['论文翻译','摘要','文献综述'],
+  '项目':['练手项目','项目创意','技术选型'],
+  '博客':['技术博客','写作','选题'],
+  '开源':['开源贡献','PR','pull request'],
+  '性能':['性能优化','瓶颈','耗时','慢'],
+  '学习':['学习路线','学习路径','怎么学'],
+  '配置':['环境配置','依赖','安装'],
+  '文档':['英文文档','技术文档','官方文档']
+};
+
+function matchFilter(item){
+  var catMatch = (currentCat==='全部') || (item.cat===currentCat);
+  if(!catMatch) return false;
+  if(!searchKeyword) return true;
+
+  // 多关键词 AND 搜索：按空格分词，所有词都必须命中
+  var keywords = searchKeyword.split(/\s+/).filter(function(k){return k.length>0});
+  if(keywords.length===0) return true;
+
+  // 标签字段（优先匹配）
+  var tagStr = (item.tags||[]).join(' ').toLowerCase();
+  // 正文内容（防御 undefined）
+  var contentStr = ((item.title||'')+(item.cat||'')+(item.scenario||'')+(item.basic||'')+(item.example||'')+(item.variable||'')).toLowerCase();
+
+  return keywords.every(function(kw){
+    // 优先匹配标签
+    if(tagStr.indexOf(kw)!==-1) return true;
+    // 再匹配正文
+    if(contentStr.indexOf(kw)!==-1) return true;
+    return false;
+  });
+}
+
+function getMatchedKeywords(item){
+  if(!searchKeyword) return [];
+  var keywords = searchKeyword.split(/\s+/).filter(function(k){return k.length>0});
+  var tagStr = (item.tags||[]).join(' ').toLowerCase();
+  var contentStr = ((item.title||'')+(item.cat||'')+(item.scenario||'')+(item.basic||'')+(item.example||'')+(item.variable||'')).toLowerCase();
+  return keywords.filter(function(kw){
+    return tagStr.indexOf(kw)!==-1 || contentStr.indexOf(kw)!==-1;
+  });
+}
+
+function highlightText(text, keywords){
+  if(!keywords || keywords.length===0) return esc(text);
+  var result = esc(text);
+  keywords.forEach(function(kw){
+    var escaped = kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    var re = new RegExp('('+escaped+')','gi');
+    result = result.replace(re,'<mark style="background:#f0883e44;color:#f0883e;border-radius:2px;padding:0 2px">$1</mark>');
+  });
+  return result;
+}
+
+function getSuggestions(){
+  if(!searchKeyword) return [];
+  var keywords = searchKeyword.split(/\s+/).filter(function(k){return k.length>0});
+  var suggestions = [];
+  keywords.forEach(function(kw){
+    Object.keys(SEARCH_SUGGESTIONS).forEach(function(key){
+      if(key.indexOf(kw)!==-1 || kw.indexOf(key)!==-1){
+        suggestions = suggestions.concat(SEARCH_SUGGESTIONS[key]);
+      }
+    });
+  });
+  // 去重
+  return suggestions.filter(function(v,i,a){return a.indexOf(v)===i}).slice(0,5);
+}
+
+function esc(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderCards(){
+  var allData = getAllTemplates();
+  var filtered = allData.filter(matchFilter);
+  var keywords = searchKeyword ? searchKeyword.split(/\s+/).filter(function(k){return k.length>0}) : [];
+  var customCount = loadCustom().length;
+  var weeklyCount = getWeeklyTemplates().length;
+  var poolLeft = typeof WEEKLY_POOL !== 'undefined' ? WEEKLY_POOL.length - weeklyCount : 0;
+  var thisWeekIds = newWeekly || [];
+
+  var statsText = '每周更新网上好用的 Prompt 模板';
+  if(weeklyCount > 0) statsText += '  |  已解锁 '+weeklyCount+' 条周更模板';
+  if(poolLeft > 0) statsText += '  |  还有 '+poolLeft+' 条即将上线';
+  if(customCount > 0) statsText += '  |  我的模板：'+customCount+' 条';
+  if(currentCat !== '全部') statsText += '  |  分类：'+currentCat;
+  if(searchKeyword) statsText += '  |  搜索：'+searchKeyword;
+  document.getElementById('stats').innerText = statsText;
+
+  if(filtered.length===0){
+    var suggestions = getSuggestions();
+    var suggestHtml = '';
+    if(suggestions.length>0){
+      suggestHtml = '<p style="font-size:0.85rem;margin-top:12px;color:#8b949e">试试这些关键词：</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px">';
+      suggestions.forEach(function(s){
+        suggestHtml += '<button onclick="document.getElementById(\'searchInput\').value=\''+s+'\';searchKeyword=\''+s+'\';renderCards()" style="padding:4px 14px;border-radius:16px;border:1px solid #30363d;background:#21262d;color:#58a6ff;font-size:0.85rem;cursor:pointer">'+esc(s)+'</button>';
+      });
+      suggestHtml += '</div>';
+    }
+    document.getElementById('cardList').innerHTML = '<div class="empty"><div class="icon">&#128270;</div><p>没有找到匹配的 Prompt 模板</p><p style="font-size:0.85rem;margin-top:8px;color:#8b949e">试试换个关键词？支持多关键词用空格分隔</p>'+suggestHtml+'<p style="font-size:0.85rem;margin-top:16px;color:#8b949e">找不到想要的？点击上方 <b style="color:#3fb950">+ 添加我的模板</b> 自己创建</p></div>';
+    return;
+  }
+
+  var html = '';
+  filtered.forEach(function(item){
+    var matchedKw = getMatchedKeywords(item);
+    var isCustom = item.isCustom===true;
+    var isNew = thisWeekIds.indexOf(item.id) !== -1;
+    html += '<div class="card" id="card-'+item.id+'">';
+    html += '<div class="card-head" onclick="toggleCard(\''+item.id+'\')">';
+    html += '<h3>'+highlightText(item.title, matchedKw);
+    if(isNew) html += '<span style="font-size:0.65rem;padding:2px 7px;border-radius:10px;background:#f0883e22;color:#f0883e;border:1px solid #f0883e44;margin-left:6px">NEW</span>';
+    if(isCustom) html += '<span class="custom-badge">自定义</span>';
+    html += '</h3>';
+    html += '<span class="badge">'+esc(item.cat)+'</span>';
+    if(isCustom) html += '<button class="edit-btn" onclick="event.stopPropagation();openEditModal(\''+item.id+'\')">&#9998; 编辑</button>';
+    html += '<span class="arrow">&#9654;</span>';
+    html += '</div>';
+    html += '<div class="card-body">';
+    if(item.scenario) html += '<div class="section"><span class="section-label">&#128161; 使用场景</span><p>'+highlightText(item.scenario, matchedKw)+'</p></div>';
+    // 标签显示
+    if(item.tags && item.tags.length>0){
+      html += '<div class="section"><span class="section-label">&#127991; 相关关键词</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">';
+      item.tags.forEach(function(tag){
+        var isMatch = matchedKw.some(function(kw){return tag.indexOf(kw)!==-1});
+        html += '<span style="padding:2px 10px;border-radius:12px;font-size:0.8rem;background:'+(isMatch?'#f0883e33':'#21262d')+';color:'+(isMatch?'#f0883e':'#8b949e')+';border:1px solid '+(isMatch?'#f0883e55':'#30363d')+'">'+esc(tag)+'</span>';
+      });
+      html += '</div></div>';
+    }
+    html += '<div class="section"><span class="section-label">&#128228; 基础版 Prompt</span><div class="prompt-text"><pre id="basic-'+item.id+'">'+esc(item.basic)+'</pre><button class="copy-btn" onclick="copyText(\'basic-'+item.id+'\',event)">&#128203; 复制</button></div></div>';
+    if(item.example) html += '<div class="section"><span class="section-label">&#128172; 效果示例</span><pre>'+esc(item.example)+'</pre></div>';
+    if(item.variable) html += '<div class="section"><span class="section-label">&#9881; 优化变量版</span><div class="prompt-text"><pre id="var-'+item.id+'">'+esc(item.variable)+'</pre><button class="copy-btn" onclick="copyText(\'var-'+item.id+'\',event)">&#128203; 复制</button></div></div>';
+    html += '</div></div>';
+  });
+  document.getElementById('cardList').innerHTML = html;
+}
+
+function toggleCard(id){
+  document.getElementById('card-'+id).classList.toggle('open');
+}
+
+function copyText(preId, e){
+  e.stopPropagation();
+  var pre = document.getElementById(preId);
+  var text = pre.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      showCopied(pre);
+    });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showCopied(pre);
+  }
+}
+
+function showCopied(pre){
+  var btn = pre.parentElement.querySelector('.copy-btn');
+  btn.classList.add('copied');
+  btn.innerHTML = '&#10003; 已复制';
+  var t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(function(){
+    t.classList.remove('show');
+    btn.classList.remove('copied');
+    btn.innerHTML = '&#128203; 复制';
+  },1800);
+}
+
+// ===== 每周自动更新 =====
+var WEEKLY_UNLOCK_KEY = 'prompt_weekly_unlocked';
+var WEEKLY_BASE_DATE = new Date('2026-06-01').getTime(); // 基准日期
+var WEEKLY_BATCH_SIZE = 10; // 每周解锁数量
+
+function getWeekNumber(){
+  var now = Date.now();
+  var diff = now - WEEKLY_BASE_DATE;
+  if(diff < 0) return 0;
+  return Math.floor(diff / (7 * 24 * 60 * 60 * 1000));
+}
+
+function unlockWeekly(){
+  if(typeof WEEKLY_POOL === 'undefined' || !WEEKLY_POOL.length) return [];
+  var week = getWeekNumber();
+  var maxUnlock = Math.min((week + 1) * WEEKLY_BATCH_SIZE, WEEKLY_POOL.length);
+  var unlocked = [];
+  try{
+    var raw = localStorage.getItem(WEEKLY_UNLOCK_KEY);
+    unlocked = raw ? JSON.parse(raw) : [];
+  }catch(e){ unlocked = []; }
+
+  // 检查是否有新解锁
+  var newIds = [];
+  for(var i = 0; i < maxUnlock; i++){
+    var item = WEEKLY_POOL[i];
+    if(item && unlocked.indexOf(item.id) === -1){
+      unlocked.push(item.id);
+      newIds.push(item.id);
+    }
+  }
+  if(newIds.length > 0){
+    localStorage.setItem(WEEKLY_UNLOCK_KEY, JSON.stringify(unlocked));
+  }
+  return newIds; // 返回本次新解锁的 ID 列表
+}
+
+function getWeeklyTemplates(){
+  if(typeof WEEKLY_POOL === 'undefined') return [];
+  var unlocked = [];
+  try{
+    var raw = localStorage.getItem(WEEKLY_UNLOCK_KEY);
+    unlocked = raw ? JSON.parse(raw) : [];
+  }catch(e){ unlocked = []; }
+  return WEEKLY_POOL.filter(function(item){
+    return unlocked.indexOf(item.id) !== -1;
+  });
+}
+
+// 页面加载时解锁
+var newWeekly = unlockWeekly();
+if(newWeekly.length > 0){
+  var banner = document.getElementById('weeklyBanner');
+  var bannerText = document.getElementById('weeklyBannerText');
+  bannerText.innerHTML = '&#127881; 本周新上线 <b>'+newWeekly.length+'</b> 条模板！已为你自动解锁';
+  banner.style.display = 'block';
+}
+
+// ===== 自定义模板（localStorage） =====
+var CUSTOM_KEY = 'prompt_library_custom';
+
+function loadCustom(){
+  try{
+    var raw = localStorage.getItem(CUSTOM_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+
+function saveCustomList(list){
+  localStorage.setItem(CUSTOM_KEY, JSON.stringify(list));
+}
+
+function getAllTemplates(){
+  return PROMPT_DATA.concat(getWeeklyTemplates()).concat(loadCustom());
+}
+
+function openAddModal(){
+  document.getElementById('modalTitle').innerText = '添加自定义模板';
+  document.getElementById('editId').value = '';
+  document.getElementById('mCat').value = '代码排错';
+  document.getElementById('mTitle').value = '';
+  document.getElementById('mScenario').value = '';
+  document.getElementById('mTags').value = '';
+  document.getElementById('mBasic').value = '';
+  document.getElementById('mExample').value = '';
+  document.getElementById('mVariable').value = '';
+  document.getElementById('btnDelete').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function openEditModal(id){
+  var customs = loadCustom();
+  var item = customs.find(function(c){return c.id===id});
+  if(!item) return;
+  document.getElementById('modalTitle').innerText = '编辑自定义模板';
+  document.getElementById('editId').value = id;
+  document.getElementById('mCat').value = item.cat;
+  document.getElementById('mTitle').value = item.title;
+  document.getElementById('mScenario').value = item.scenario||'';
+  document.getElementById('mTags').value = (item.tags||[]).join(',');
+  document.getElementById('mBasic').value = item.basic||'';
+  document.getElementById('mExample').value = item.example||'';
+  document.getElementById('mVariable').value = item.variable||'';
+  document.getElementById('btnDelete').style.display = 'inline-block';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+// 点击遮罩关闭弹窗
+document.getElementById('modalOverlay').addEventListener('click', function(e){
+  if(e.target===this) closeModal();
+});
+
+function saveCustom(){
+  var title = document.getElementById('mTitle').value.trim();
+  var basic = document.getElementById('mBasic').value.trim();
+  if(!title){alert('请填写模板标题');return;}
+  if(!basic){alert('请填写基础版 Prompt');return;}
+
+  var tagsRaw = document.getElementById('mTags').value.trim();
+  var tags = tagsRaw ? tagsRaw.split(/[,，]/).map(function(s){return s.trim()}).filter(function(s){return s}) : [];
+
+  var editId = document.getElementById('editId').value;
+  var customs = loadCustom();
+
+  var item = {
+    id: editId || ('custom-'+Date.now()),
+    cat: document.getElementById('mCat').value,
+    title: title,
+    tags: tags,
+    scenario: document.getElementById('mScenario').value.trim(),
+    basic: basic,
+    example: document.getElementById('mExample').value.trim(),
+    variable: document.getElementById('mVariable').value.trim(),
+    isCustom: true
+  };
+
+  if(editId){
+    var idx = customs.findIndex(function(c){return c.id===editId});
+    if(idx>=0) customs[idx] = item;
+  }else{
+    customs.push(item);
+  }
+
+  saveCustomList(customs);
+  closeModal();
+  renderTabs();
+  renderCards();
+}
+
+function deleteCustom(){
+  var editId = document.getElementById('editId').value;
+  if(!editId) return;
+  if(!confirm('确定删除这个自定义模板？')) return;
+  var customs = loadCustom().filter(function(c){return c.id!==editId});
+  saveCustomList(customs);
+  closeModal();
+  renderTabs();
+  renderCards();
+}
+
+renderTabs();
+renderCards();
+</script>
+</body>
+</html>
